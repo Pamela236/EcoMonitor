@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { scrollState } from "../scroll/scrollState";
 import { COLORES } from "../config/maqueta";
 import { smoothstep } from "../scroll/cameraMath";
+
+const movil = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 import { oscuridad } from "./util";
 
 /**
@@ -46,7 +48,7 @@ export function Lights() {
         decay={0}
         color="#ffd9ae"
         castShadow
-        shadow-mapSize={[2048, 2048]}
+        shadow-mapSize={movil ? [1024, 1024] : [2048, 2048]}
         shadow-bias={-0.0004}
         shadow-normalBias={0.04}
         shadow-radius={6}

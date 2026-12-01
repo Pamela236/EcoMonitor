@@ -11,7 +11,7 @@ import { useSceneStore } from "./state/sceneStore";
 
 export default function App() {
   const contenedor = useRef<HTMLElement>(null);
-  const [webgl] = useState(soportaWebGL);
+  const [webgl, setWebgl] = useState(soportaWebGL);
   const [escenaLista, setEscenaLista] = useState(!webgl);
   const reducido = useSceneStore((s) => s.movimientoReducido);
   const setReducido = useSceneStore((s) => s.setMovimientoReducido);
@@ -43,7 +43,13 @@ export default function App() {
       <div className="lienzo">
         {webgl ? (
           <LimiteError>
-            <Experience onListo={() => setEscenaLista(true)} />
+            <Experience
+              onListo={() => setEscenaLista(true)}
+              onPerdido={() => {
+                setWebgl(false);
+                setEscenaLista(true);
+              }}
+            />
           </LimiteError>
         ) : (
           <FotoRespaldo />

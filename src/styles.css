@@ -505,3 +505,7 @@ html.explorando .escena:active { cursor: grabbing; }
   .etiqueta3d__linea { height: calc(var(--linea, 40px) * 0.5); }
   html.explorando .pista-vaso { display: none; }
 }
+/* Celular: viñeta con CSS (el posprocesado está apagado para ahorrar memoria) */
+@media (max-width: 767px) {
+  .lienzo::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, transparent 55%, rgba(0, 0, 0, 0.55) 100%); }
+}
