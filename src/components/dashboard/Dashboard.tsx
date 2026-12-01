@@ -300,7 +300,7 @@ export function Dashboard() {
           </h2>
           <LineaEstado />
           <a className="panel__boton enlace-lecturas" href={import.meta.env.BASE_URL + "lecturas/"}>
-            📋 Ver las 5 tablas de lecturas en vivo · cada 20 s →
+            📋 Ver las tablas de lecturas en vivo →
           </a>
         </div>
         <FiltroPeriodo />

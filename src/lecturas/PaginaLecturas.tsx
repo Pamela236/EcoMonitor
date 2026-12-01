@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import { HAY_API, type FilasLectura, type TablaLectura } from "../data/api";
-import { REFRESCO_LECTURAS_MS, useLecturas } from "../data/hooks";
+import { useLecturas } from "../data/hooks";
 import { ADC_MAX, categoriaAQI, etiquetaDia, haceCuanto } from "../data/transform";
 import { Panel } from "../components/dashboard/Panel";
 
@@ -268,15 +268,10 @@ function PanelLuz() {
   );
 }
 
-/** "En vivo · próxima actualización en 12 s", con la hora del refresco más reciente de las 5 tablas. */
+/** "En vivo desde MySQL en Aiven", o el aviso de que no hay conexión. */
 function EstadoEnVivo() {
   const qc = useQueryClient();
-  const actualizando = useIsFetching({ queryKey: ["lecturas"] }) > 0;
-  const [ahora, setAhora] = useState(() => Date.now());
-  useEffect(() => {
-    const t = window.setInterval(() => setAhora(Date.now()), 1000);
-    return () => window.clearInterval(t);
-  }, []);
+  useIsFetching({ queryKey: ["lecturas"] }); // vuelve a pintar cuando una tabla se actualiza
 
   if (!HAY_API)
     return (
@@ -287,17 +282,10 @@ function EstadoEnVivo() {
 
   const consultas = qc.getQueryCache().findAll({ queryKey: ["lecturas"] });
   const conError = consultas.some((c) => c.state.status === "error");
-  const ultima = Math.max(0, ...consultas.map((c) => c.state.dataUpdatedAt));
-  const faltan = ultima ? Math.max(0, Math.ceil((ultima + REFRESCO_LECTURAS_MS - ahora) / 1000)) : null;
   return (
     <p className={`linea-estado ${conError ? "linea-estado--error" : ""}`}>
       <span className="linea-estado__punto" aria-hidden="true" />
       <span role="status">{conError ? "Sin conexión con la base · mostrando lo último que llegó" : "En vivo desde MySQL en Aiven"}</span>
-      <span className="linea-estado__nota">
-        {" "}
-        · se actualiza cada {REFRESCO_LECTURAS_MS / 1000} s
-        {actualizando ? " · actualizando…" : faltan != null ? ` · próxima en ${faltan} s` : ""}
-      </span>
     </p>
   );
 }
