@@ -241,6 +241,40 @@ def q_rango() -> dict[str, Any]:
     return {"desde": f.get("desde"), "hasta": f.get("hasta")}
 
 
+# Las 5 tablas de lectura que la página de tablas muestra completas.
+# Los nombres de tabla y columnas son fijos: nunca se arman con texto de la petición.
+LECTURAS: dict[str, dict[str, str]] = {
+    "humedad": {"tabla": "Lectura_humedad", "id": "id_lectura_humedad", "campos": f"t.humedad_pct AS valor_adc, {EXPR_HUMEDAD} AS humedad_pct"},
+    "aire": {"tabla": "Lectura_aire", "id": "id_lectura_aire", "campos": "t.valor_sensor, t.calidad"},
+    "luz": {"tabla": "Lectura_luz", "id": "id_lectura_luz", "campos": "t.valor_adc"},
+    # La tira LED responde a la luz: cada activación guarda la lectura del LDR que la provocó
+    "led": {"tabla": "Activacion_led", "id": "id_activacion_led", "campos": "t.id_lectura_luz, t.brillo_pct, t.color, t.modo"},
+    "flama": {"tabla": "Lectura_flama", "id": "id_lectura_flama", "campos": "t.flama_detectada"},
+    "infrarrojo": {"tabla": "Lectura_infrarrojo", "id": "id_lectura_ir", "campos": "t.objeto_detectado"},
+}
+_BOOLEANOS = ("flama_detectada", "objeto_detectado")
+
+
+def q_lecturas(nombre: str, desde: datetime, hasta: datetime, limite: int, pagina: int) -> dict[str, Any]:
+    """Filas de una tabla de lectura, de la más nueva a la más vieja, con la zona de su NodeMCU."""
+    d = LECTURAS[nombre]
+    p = (desde, hasta)
+    resumen = db.una(f"SELECT COUNT(*) AS v, MAX(fecha_hora) AS ultima FROM {d['tabla']} WHERE fecha_hora >= %s AND fecha_hora < %s", p)
+    filas = db.consulta(
+        f"SELECT t.{d['id']} AS id, t.id_node_mcu, z.nombre AS zona, {d['campos']}, t.fecha_hora FROM {d['tabla']} t "
+        "LEFT JOIN Node_mcu n ON n.id_node_mcu = t.id_node_mcu LEFT JOIN Zona z ON z.id_zona = n.id_zona "
+        f"WHERE t.fecha_hora >= %s AND t.fecha_hora < %s ORDER BY t.fecha_hora DESC, t.{d['id']} DESC LIMIT %s OFFSET %s",
+        (desde, hasta, limite, (pagina - 1) * limite),
+    )
+    for f in filas:
+        if "humedad_pct" in f:
+            f["humedad_pct"] = _redondear(f["humedad_pct"])
+        for b in _BOOLEANOS:
+            if b in f and f[b] is not None:
+                f[b] = bool(f[b])
+    return {"total": int(resumen.get("v") or 0), "ultima_lectura": resumen.get("ultima"), "pagina": pagina, "limite": limite, "filas": filas}
+
+
 # ---------------------------------------------------------------- app
 
 def create_app() -> Flask:
@@ -249,8 +283,10 @@ def create_app() -> Flask:
     origenes = [o.strip() for o in os.getenv("ALLOWED_ORIGINS", "http://localhost:5173").split(",") if o.strip()]
     CORS(app, resources={r"/api/*": {"origins": origenes}}, methods=["GET"], max_age=3600)
     cache = Cache(int(os.getenv("CACHE_SEGUNDOS", "30")))
+    # La página de tablas se refresca cada 20 s: su caché tiene que ser más corta que eso
+    cache_lecturas = Cache(int(os.getenv("CACHE_LECTURAS_SEGUNDOS", "10")))
 
-    def responder(clave: str, calcular: Callable[[], Any]):
+    def responder(clave: str, calcular: Callable[[], Any], cache: Cache = cache, max_age: int = 30):
         try:
             datos = cache.obtener(clave, calcular)
         except ErrorPeticion as e:
@@ -260,7 +296,7 @@ def create_app() -> Flask:
             log.exception("Error consultando la base")
             return jsonify({"error": "No se pudo leer la base de datos"}), 503
         resp = jsonify(_json(datos))
-        resp.headers["Cache-Control"] = "public, max-age=30"
+        resp.headers["Cache-Control"] = f"public, max-age={max_age}"
         return resp
 
     def con_periodo(nombre: str, fn: Callable[[datetime, datetime], Any]):
@@ -296,6 +332,23 @@ def create_app() -> Flask:
         except ErrorPeticion as e:
             return jsonify({"error": str(e)}), 400
         return responder(f"alarmas:{d:%F}:{h:%F}:{limite}:{pagina}", lambda: q_alarmas(d, h, limite, pagina))
+
+    @app.get("/api/lecturas/<nombre>")
+    def lecturas(nombre: str):
+        if nombre not in LECTURAS:
+            return jsonify({"error": f"Tabla desconocida. Usa una de: {', '.join(LECTURAS)}"}), 404
+        try:
+            d, h = periodo()
+            limite = _entero("limite", 10, 1, 100)
+            pagina = _entero("pagina", 1, 1, 100000)
+        except ErrorPeticion as e:
+            return jsonify({"error": str(e)}), 400
+        return responder(
+            f"lecturas-{nombre}:{d:%F}:{h:%F}:{limite}:{pagina}",
+            lambda: q_lecturas(nombre, d, h, limite, pagina),
+            cache=cache_lecturas,
+            max_age=10,
+        )
 
     @app.get("/api/estado")
     def estado():

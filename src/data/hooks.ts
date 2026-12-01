@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { create } from "zustand";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
-import { HAY_API, obtener, type Alarmas, type Estado, type Kpis, type PuntoBebedero, type PuntoHoraAire, type PuntoHoraHumedad, type PuntoOscurece, type Rango } from "./api";
+import { HAY_API, obtener, type Alarmas, type Estado, type Kpis, type Lecturas, type TablaLectura, type PuntoBebedero, type PuntoHoraAire, type PuntoHoraHumedad, type PuntoOscurece, type Rango } from "./api";
 import {
   muestraAire,
   muestraAlarmas,
@@ -9,6 +9,7 @@ import {
   muestraEstado,
   muestraHumedad,
   muestraKpis,
+  muestraLecturas,
   muestraOscurece,
   periodoAURL,
   periodoDesdeURL,
@@ -62,6 +63,22 @@ export function useEstado() {
     queryKey: ["estado"],
     queryFn: ({ signal }) => (HAY_API ? obtener<Estado>("/api/estado", {}, signal) : Promise.resolve(muestraEstado())),
     ...comun,
+  });
+}
+
+/** La página de tablas se refresca más seguido: cada 20 s (la API guarda esas respuestas solo 10 s). */
+export const REFRESCO_LECTURAS_MS = 20_000;
+
+export function useLecturas<K extends TablaLectura>(tabla: K, pagina: number, limite = 10) {
+  return useQuery({
+    queryKey: ["lecturas", tabla, pagina, limite],
+    queryFn: ({ signal }) =>
+      HAY_API ? obtener<Lecturas<K>>(`/api/lecturas/${tabla}`, { pagina, limite }, signal) : Promise.resolve(muestraLecturas(tabla, pagina, limite)),
+    refetchInterval: REFRESCO_LECTURAS_MS,
+    refetchIntervalInBackground: false,
+    staleTime: 10_000,
+    placeholderData: keepPreviousData,
+    retry: 2,
   });
 }
 

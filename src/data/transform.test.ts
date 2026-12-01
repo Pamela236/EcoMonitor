@@ -3,6 +3,7 @@ import {
   categoriaAQI,
   etiquetaDia,
   haceCuanto,
+  muestraLecturas,
   horaDelDia,
   humedadPct,
   muestraBebedero,
@@ -68,5 +69,21 @@ describe("series", () => {
   });
   it("peor hora del aire", () => {
     expect(peorHora([{ hora: 9, aqi: 140 }, { hora: 10, aqi: 70 }, { hora: 11, aqi: null }], (p) => p.aqi)?.hora).toBe(9);
+  });
+});
+
+describe("muestraLecturas", () => {
+  it("pagina de la más nueva a la más vieja", () => {
+    const p1 = muestraLecturas("aire", 1, 10);
+    const p3 = muestraLecturas("aire", 3, 10);
+    expect(p1.total).toBe(30);
+    expect(p1.filas).toHaveLength(10);
+    expect(p1.filas[0].fecha_hora).toBe(p1.ultima_lectura);
+    expect(p1.filas[0].id).toBeGreaterThan(p1.filas[9].id);
+    expect(p3.filas.at(-1)?.id).toBe(1);
+  });
+  it("cada tabla trae sus columnas", () => {
+    expect(muestraLecturas("flama", 1, 1).filas[0]).toHaveProperty("flama_detectada");
+    expect(muestraLecturas("humedad", 1, 1).filas[0].humedad_pct).toBeGreaterThan(0);
   });
 });

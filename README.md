@@ -36,6 +36,9 @@ La página funciona sola con datos de muestra. Para ver las lecturas reales hay 
    ```
 5. **Página.** En la raíz, copia `.env.example` como `.env` (trae `VITE_API_URL=http://localhost:5000`) y corre `npm run dev`.
    El dashboard dice "En vivo desde MySQL en Aiven" y se actualiza cada minuto.
+   La página de tablas, en http://localhost:5173/lecturas/, muestra las 5 tablas de lectura y se actualiza cada 20 s.
+
+> En macOS el puerto 5000 lo ocupa el Receptor de AirPlay (responde 403). Pon `PORT=5001` en `backend/.env` y `VITE_API_URL=http://localhost:5001` en `.env`.
 
 ### Endpoints (todos GET, de solo lectura)
 
@@ -47,6 +50,7 @@ La página funciona sola con datos de muestra. Para ver las lecturas reales hay 
 | `/api/series/bebedero` | vasos por día y acumulado (botellas ahorradas) |
 | `/api/series/oscurece` | primera activación de la tira LED por día |
 | `/api/alarmas?pagina&limite` | bitácora de veces que sonó el buzzer |
+| `/api/lecturas/<tabla>?pagina&limite&desde&hasta` | filas de `humedad`, `aire`, `luz`, `led` (Activacion_led), `flama` o `infrarrojo`, de la más nueva a la más vieja (caché de 10 s) |
 | `/api/estado` | última lectura de cada sistema y los NodeMCU (la usa la maqueta 3D) |
 | `/api/zonas`, `/api/rango` | zonas del parque y primer/último día con lecturas |
 
@@ -87,6 +91,7 @@ src/
     Surface.tsx              Tierra, pasto, camino de grava y tiras LED (versión base)
     geometry/fingerJoints.ts Geometría de los muros con uniones de caja
     materials/mdfTexture.ts  Textura procedural de MDF
+  lecturas/                  Página /lecturas/: las 5 tablas de lectura en vivo (cada 20 s), sin Three.js
   components/
     Sections.tsx             Secciones HTML con sus tarjetas
     ProgressNav.tsx          Indicador lateral de progreso (un punto por capítulo, clicable)

@@ -26,6 +26,17 @@ export default function App() {
 
   useScrollTimeline(contenedor, reducido);
 
+  // Enlaces como /#datos (desde la página de tablas): el navegador no encuentra el ancla porque React
+  // pinta después de cargar, así que bajamos a mano cuando la escena ya está lista.
+  useEffect(() => {
+    if (!escenaLista) return;
+    const id = decodeURIComponent(window.location.hash.slice(1));
+    const el = id ? document.getElementById(id) : null;
+    if (!el) return;
+    const raf = requestAnimationFrame(() => window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY }));
+    return () => cancelAnimationFrame(raf);
+  }, [escenaLista]);
+
   return (
     <>
       <Loader escenaLista={escenaLista} />

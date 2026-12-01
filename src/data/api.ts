@@ -92,3 +92,27 @@ export async function obtener<T>(ruta: string, params: Record<string, string | n
   }
   return (await r.json()) as T;
 }
+
+/** Las tablas que muestra la página de tablas (/lecturas/): las 5 de lectura y la de la tira LED. */
+export type TablaLectura = "humedad" | "aire" | "luz" | "led" | "flama" | "infrarrojo";
+interface FilaBase {
+  id: number;
+  id_node_mcu: number;
+  zona: string | null;
+  fecha_hora: string;
+}
+export interface FilasLectura {
+  humedad: FilaBase & { valor_adc: number | null; humedad_pct: number | null };
+  aire: FilaBase & { valor_sensor: number | null; calidad: string | null };
+  luz: FilaBase & { valor_adc: number | null };
+  led: FilaBase & { id_lectura_luz: number | null; brillo_pct: number | null; color: string | null; modo: string | null };
+  flama: FilaBase & { flama_detectada: boolean | null };
+  infrarrojo: FilaBase & { objeto_detectado: boolean | null };
+}
+export interface Lecturas<K extends TablaLectura> {
+  total: number;
+  ultima_lectura: string | null;
+  pagina: number;
+  limite: number;
+  filas: FilasLectura[K][];
+}

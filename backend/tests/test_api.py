@@ -84,3 +84,37 @@ def test_error_de_base_no_filtra_detalles(monkeypatch):
     r = api.create_app().test_client().get("/api/zonas")
     assert r.status_code == 503
     assert "secreto" not in json.dumps(r.get_json())
+
+
+def test_lecturas_tabla_desconocida_da_404(cliente):
+    assert cliente.get("/api/lecturas/Empleado").status_code == 404
+    assert cliente.get("/api/lecturas/humedad;DROP").status_code == 404
+
+
+def test_lecturas_las_5_tablas(cliente):
+    for nombre in ("humedad", "aire", "luz", "led", "flama", "infrarrojo"):
+        r = cliente.get(f"/api/lecturas/{nombre}?pagina=2&limite=5")
+        assert r.status_code == 200
+        datos = r.get_json()
+        assert datos["pagina"] == 2 and datos["limite"] == 5
+        assert "max-age=10" in r.headers["Cache-Control"]
+    sql, params = CONSULTAS[-1]
+    assert "Lectura_infrarrojo" in sql
+    assert params[-2:] == (5, 5)  # LIMIT y OFFSET van como parámetros
+
+
+def test_lecturas_limite_y_errores(cliente):
+    assert cliente.get("/api/lecturas/aire?limite=abc").status_code == 400
+    assert cliente.get("/api/lecturas/aire?limite=5000").get_json()["limite"] == 100
+
+
+def test_lecturas_convierte_booleanos(monkeypatch):
+    def falsa(sql, params=()):
+        if "COUNT(*)" in sql:
+            return [{"v": 1, "ultima": "2026-11-30 22:00:00"}]
+        return [{"id": 1, "id_node_mcu": 4, "zona": "Hojas secas", "flama_detectada": 1, "fecha_hora": "2026-11-30 22:00:00"}]
+
+    monkeypatch.setattr(db, "consulta", falsa)
+    datos = api.create_app().test_client().get("/api/lecturas/flama").get_json()
+    assert datos["filas"][0]["flama_detectada"] is True
+    assert datos["total"] == 1

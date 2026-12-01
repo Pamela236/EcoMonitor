@@ -299,6 +299,9 @@ export function Dashboard() {
             <span>Cuidado y uso del parque</span>
           </h2>
           <LineaEstado />
+          <a className="panel__boton enlace-lecturas" href={import.meta.env.BASE_URL + "lecturas/"}>
+            📋 Ver las 5 tablas de lecturas en vivo · cada 20 s →
+          </a>
         </div>
         <FiltroPeriodo />
       </header>

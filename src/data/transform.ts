@@ -2,7 +2,7 @@
  * Funciones puras para preparar los datos del dashboard. No dependen de React ni de la red,
  * así que se prueban fácil (transform.test.ts).
  */
-import type { Alarmas, Estado, Kpis, PuntoBebedero, PuntoHoraAire, PuntoHoraHumedad, PuntoOscurece } from "./api";
+import type { Alarmas, Estado, FilasLectura, Kpis, Lecturas, PuntoBebedero, PuntoHoraAire, PuntoHoraHumedad, PuntoOscurece, TablaLectura } from "./api";
 import { MUESTRA } from "./muestra";
 
 export const ADC_MAX = 1023;
@@ -151,6 +151,38 @@ export function muestraEstado(): Estado {
     bebedero: { vaso: false, lectura: k.ultima_lectura, angulo_servo: 0 },
     nodos: [],
   };
+}
+
+const ZONA_DE: Record<TablaLectura, [number, string]> = {
+  humedad: [3, "Llano de pasto"],
+  aire: [5, "Letrero"],
+  luz: [2, "Iluminación"],
+  led: [2, "Iluminación"],
+  flama: [4, "Hojas secas"],
+  infrarrojo: [1, "Camino principal"],
+};
+
+/** Filas de muestra para la página de tablas: 30 lecturas por tabla, una cada 5 min hacia atrás. */
+export function muestraLecturas<K extends TablaLectura>(tabla: K, pagina: number, limite: number): Lecturas<K> {
+  const [id_node_mcu, zona] = ZONA_DE[tabla];
+  const fin = Date.UTC(2026, 10, 25, 12, 0, 0);
+  const total = 30;
+  const todas = Array.from({ length: total }, (_, i) => {
+    const id = total - i;
+    const fecha_hora = new Date(fin - i * 5 * 60_000).toISOString().slice(0, 19).replace("T", " ");
+    const ola = Math.sin(id * 0.7);
+    const base = { id, id_node_mcu, zona, fecha_hora };
+    const porTabla: { [T in TablaLectura]: FilasLectura[T] } = {
+      humedad: { ...base, valor_adc: Math.round(760 + ola * 80), humedad_pct: humedadPct(Math.round(760 + ola * 80)) },
+      aire: { ...base, valor_sensor: Math.round(78 + ola * 30), calidad: categoriaAQI(Math.round(78 + ola * 30)).nombre },
+      luz: { ...base, valor_adc: Math.round(36 + ola * 20) },
+      led: { ...base, id_lectura_luz: id, brillo_pct: 60 + (id % 5) * 10, color: ["Blanco", "0,8,255", "Naranja y Morado"][id % 3], modo: ["Normal", "Solido", "Halloween"][id % 3] },
+      flama: { ...base, flama_detectada: id % 11 === 0 },
+      infrarrojo: { ...base, objeto_detectado: id % 3 === 0 },
+    };
+    return porTabla[tabla] as FilasLectura[K];
+  });
+  return { total, ultima_lectura: todas[0].fecha_hora, pagina, limite, filas: todas.slice((pagina - 1) * limite, pagina * limite) };
 }
 
 /** Cuántos vasos equivalen a botellas de plástico ahorradas (1 vaso = 1 botella, como en el dashboard). */
