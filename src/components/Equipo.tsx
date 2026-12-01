@@ -13,10 +13,10 @@ const ODS = [
 ];
 const GALERIA = [
   { src: import.meta.env.BASE_URL + "fotos/maqueta_frente", alt: "La maqueta completa vista de frente" },
-  { src: import.meta.env.BASE_URL + "fotos/galeria_vista", alt: "Vista general del parque con el letrero y el bebedero" },
-  { src: import.meta.env.BASE_URL + "fotos/galeria_cenital_1", alt: "Vista desde arriba del camino de grava y el letrero" },
-  { src: import.meta.env.BASE_URL + "fotos/galeria_cenital_2", alt: "Vista desde arriba del bebedero y el camino" },
-  { src: import.meta.env.BASE_URL + "fotos/galeria_cenital_3", alt: "Vista desde arriba del pozo de piedras y los cipreses" },
+  { src: import.meta.env.BASE_URL + "fotos/galeria_vista", alt: "La maqueta terminada en la expo, con árboles, letrero y bebedero" },
+  { src: import.meta.env.BASE_URL + "fotos/galeria_cenital_1", alt: "Vista de la maqueta desde arriba con el letrero y el bebedero" },
+  { src: import.meta.env.BASE_URL + "fotos/galeria_cenital_2", alt: "La maqueta de frente con el letrero Parque Inteligente" },
+  { src: import.meta.env.BASE_URL + "fotos/galeria_cenital_3", alt: "Nuestro stand de EcoMonitor en la expo" },
   { src: import.meta.env.BASE_URL + "fotos/aire", alt: "Letrero con la pantalla LCD de calidad del aire" },
 ];
 
