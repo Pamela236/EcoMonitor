@@ -102,7 +102,7 @@ function primula(r: R, color: string) {
 /** Lavanda: abanico de tallos delgados con espigas moradas en la punta. */
 function lavanda(r: R, color: string) {
   const partes: THREE.BufferGeometry[] = [];
-  const n = movil ? 26 : 42;
+  const n = movil ? 36 : 42;
   for (let i = 0; i < n; i++) {
     const inclina = r(0, 0.55);
     const az = r(0, Math.PI * 2);
@@ -153,7 +153,7 @@ function matorral(r: R, radio: number, alto: number, tipo: "verde" | "berberis")
   const s = new THREE.Vector3();
   const mats: THREE.Matrix4[] = [];
   const cols: THREE.Color[] = [];
-  const n = Math.round(radio * alto * (movil ? 14 : 24));
+  const n = Math.round(radio * alto * (movil ? 20 : 24));
   for (let i = 0; i < n; i++) {
     const u = r(0, Math.PI * 2);
     const v = Math.acos(r(-0.15, 1));

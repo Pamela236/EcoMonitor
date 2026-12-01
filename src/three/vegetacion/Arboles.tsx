@@ -11,7 +11,7 @@ const Y = CAJA.superficieY;
 const ARRIBA = new THREE.Vector3(0, 1, 0);
 const movil = typeof window !== "undefined" && window.matchMedia("(max-width: 767px)").matches;
 /** En celular se dibujan menos hojas y flores. */
-const DENSIDAD = movil ? 0.55 : 1;
+const DENSIDAD = movil ? 0.8 : 1;
 
 type Rango = [number, number];
 type HSL = { h: Rango; s: Rango; l: Rango };

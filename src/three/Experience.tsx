@@ -1,7 +1,7 @@
-import { Suspense, useRef } from "react";
+import { Suspense, useRef, useState } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { AdaptiveDpr } from "@react-three/drei";
-import { Bloom, EffectComposer, N8AO, ToneMapping, Vignette } from "@react-three/postprocessing";
+import { AdaptiveDpr, PerformanceMonitor } from "@react-three/drei";
+import { Bloom, EffectComposer, N8AO, SMAA, ToneMapping, Vignette } from "@react-three/postprocessing";
 import { ToneMappingMode } from "postprocessing";
 import * as THREE from "three";
 import { COLORES } from "../config/maqueta";
@@ -34,8 +34,8 @@ function NivelSuperior() {
   return (
     <group ref={ref}>
       <Surface />
-      <Piedritas cantidad={movil ? 1800 : 3400} />
-      <Pasto cantidad={movil ? 14000 : 32000} />
+      <Piedritas cantidad={movil ? 2800 : 3400} />
+      <Pasto cantidad={movil ? 24000 : 32000} />
       <Objetos refs={{ aqi, servo }} />
       <Vegetacion />
       <Efectos servo={servo} />
@@ -45,11 +45,15 @@ function NivelSuperior() {
 }
 
 export function Experience({ onListo }: { onListo?: () => void }) {
+  // Celular: empieza en calidad alta (pantalla nítida, sombreado ambiental, suavizado de bordes) y,
+  // si el teléfono no aguanta, baja sola a media para que no se trabe.
+  const [calidad, setCalidad] = useState<"alta" | "media">("alta");
+  const altaMovil = movil && calidad === "alta";
   return (
     <Canvas
       className="escena"
       shadows="soft"
-      dpr={[1, movil ? 1.5 : 2]}
+      dpr={movil ? [1, altaMovil ? 2.5 : 1.6] : [1, 2]}
       gl={{ antialias: false, powerPreference: "high-performance", toneMapping: THREE.NoToneMapping }}
       camera={{ fov: 38, near: 0.1, far: 600, position: SECCIONES[0].camara.pos }}
       onCreated={({ gl }) => {
@@ -70,12 +74,15 @@ export function Experience({ onListo }: { onListo?: () => void }) {
       <CameraRig />
       <ControlesExplorar />
       <AdaptiveDpr pixelated={false} />
+      {movil && <PerformanceMonitor flipflops={2} onDecline={() => setCalidad("media")} />}
       <EffectComposer multisampling={movil ? 0 : 4}>
-        {/* La oclusión ambiental es lo más caro: en celular se omite para mantener la fluidez */}
-        <>{!movil && <N8AO aoRadius={2.5} distanceFalloff={1.2} intensity={2} halfRes />}</>
+        {/* La oclusión ambiental es lo más caro: en celular va en modo rápido y se apaga si el teléfono no aguanta */}
+        <>{(!movil || altaMovil) && <N8AO aoRadius={2.5} distanceFalloff={1.2} intensity={2} halfRes quality={movil ? "performance" : undefined} />}</>
         <Bloom mipmapBlur luminanceThreshold={1.05} luminanceSmoothing={0.2} intensity={1.1} />
         <Vignette offset={0.25} darkness={0.75} />
         <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
+        {/* Sin MSAA en celular: SMAA suaviza los bordes dentados por mucho menos costo */}
+        <>{movil && <SMAA />}</>
       </EffectComposer>
     </Canvas>
   );
